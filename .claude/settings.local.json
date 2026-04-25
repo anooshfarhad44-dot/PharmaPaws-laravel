@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:8767/)",
+      "Bash(curl -s http://127.0.0.1:8767/api/v1/products?per_page=1)",
+      "Bash(php artisan tinker '--execute= *)"
+    ]
+  }
+}
