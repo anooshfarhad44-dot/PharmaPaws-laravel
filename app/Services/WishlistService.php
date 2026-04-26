@@ -38,4 +38,11 @@ class WishlistService
             ->where('product_id', $product->id)
             ->exists();
     }
+
+    public function getWishlistIds(User $user): array
+    {
+        return Wishlist::where('user_id', $user->id)
+            ->pluck('product_id')
+            ->toArray();
+    }
 }

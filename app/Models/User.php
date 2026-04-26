@@ -17,6 +17,7 @@ class User extends Authenticatable
 
     public const ROLE_ADMIN = 'admin';
     public const ROLE_CUSTOMER = 'customer';
+    public const ROLE_CHEMIST = 'chemist_manager';
 
     protected $fillable = [
         'name',
@@ -25,6 +26,12 @@ class User extends Authenticatable
         'role',
         'phone',
         'avatar',
+        'pharmacy_name',
+        'pharmacy_address',
+        'otp',
+        'otp_expires_at',
+        'is_verified',
+        'last_seen_at',
     ];
 
     protected $hidden = [
@@ -37,12 +44,29 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'last_seen_at' => 'datetime',
+            'is_verified' => 'boolean',
         ];
     }
 
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isChemist(): bool
+    {
+        return $this->role === self::ROLE_CHEMIST;
+    }
+
+    public function isCustomer(): bool
+    {
+        return $this->role === self::ROLE_CUSTOMER;
+    }
+
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
     }
 
     public function orders(): HasMany
@@ -67,6 +91,18 @@ class User extends Authenticatable
 
     public function wishlistProducts()
     {
-        return $this->belongsToMany(Product::class, 'wishlists')->withTimestamps();
+        return $this->belongsToMany(Product::class, 'wishlists', 'user_id', 'product_id')
+            ->withPivot('created_at')
+            ->with('category')
+            ->latest('wishlists.created_at');
+    }
+
+    /**
+     * Check if user is online (last seen within 5 minutes).
+     */
+    public function isOnline(): bool
+    {
+        if (!$this->last_seen_at) return false;
+        return $this->last_seen_at->gt(now()->subMinutes(5));
     }
 }

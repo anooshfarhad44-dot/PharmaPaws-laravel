@@ -8,8 +8,10 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Repositories\Contracts\ProductRepositoryInterface;
+use App\Mail\OrderConfirmationMail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 class OrderService
 {
@@ -78,6 +80,10 @@ class OrderService
     {
         $order = $this->orders->markPaid($order);
         $this->decrementStockForOrder($order->fresh('items.product'));
+
+        // Send order confirmation email
+        Mail::to($order->user->email)->send(new OrderConfirmationMail($order));
+
         return $order;
     }
 }

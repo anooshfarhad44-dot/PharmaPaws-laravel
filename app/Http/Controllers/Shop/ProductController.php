@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Shop;
 use App\Http\Controllers\Controller;
 use App\Services\CategoryService;
 use App\Services\ProductService;
+use App\Services\WishlistService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -13,6 +14,7 @@ class ProductController extends Controller
     public function __construct(
         private readonly ProductService $products,
         private readonly CategoryService $categories,
+        private readonly WishlistService $wishlist,
     ) {}
 
     public function index(Request $request): View
@@ -26,7 +28,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function show(string $slug): View
+    public function show(Request $request, string $slug): View
     {
         $product = $this->products->findBySlug($slug);
         abort_unless($product && $product->is_active, 404);
@@ -34,6 +36,7 @@ class ProductController extends Controller
         return view('shop.products.show', [
             'product' => $product,
             'related' => $this->products->related($product, 4),
+            'inWishlist' => $request->user() ? $this->wishlist->contains($request->user(), $product) : false,
         ]);
     }
 }

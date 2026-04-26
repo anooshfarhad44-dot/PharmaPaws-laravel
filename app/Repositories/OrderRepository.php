@@ -15,12 +15,12 @@ class OrderRepository implements OrderRepositoryInterface
 
     public function findById(int $id): ?Order
     {
-        return Order::with(['items.product', 'payment', 'user'])->find($id);
+        return Order::with(['items.product.user', 'payment', 'user'])->find($id);
     }
 
     public function findByOrderNumber(string $orderNumber): ?Order
     {
-        return Order::with(['items.product', 'payment', 'user'])->where('order_number', $orderNumber)->first();
+        return Order::with(['items.product.user', 'payment', 'user'])->where('order_number', $orderNumber)->first();
     }
 
     public function findByStripeSession(string $sessionId): ?Order
@@ -59,6 +59,28 @@ class OrderRepository implements OrderRepositoryInterface
         return $query->latest()->paginate($perPage)->withQueryString();
     }
 
+    public function paginateForChemist(int $chemistId, array $filters = [], int $perPage = 15): LengthAwarePaginator
+    {
+        $query = Order::with(['user', 'items.product'])
+            ->whereHas('items.product', function ($q) use ($chemistId) {
+                $q->where('user_id', $chemistId);
+            });
+
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (! empty($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('order_number', 'like', "%{$filters['search']}%")
+                    ->orWhere('customer_email', 'like', "%{$filters['search']}%")
+                    ->orWhere('customer_name', 'like', "%{$filters['search']}%");
+            });
+        }
+
+        return $query->latest()->paginate($perPage)->withQueryString();
+    }
+
     public function updateStatus(Order $order, string $status): Order
     {
         $order->update(['status' => $status]);
@@ -83,5 +105,24 @@ class OrderRepository implements OrderRepositoryInterface
         ]);
 
         return $order->fresh();
+    }
+
+    public function countForUser(int $userId): int
+    {
+        return Order::where('user_id', $userId)->count();
+    }
+
+    public function totalSpentForUser(int $userId): float
+    {
+        return Order::where('user_id', $userId)
+            ->where('payment_status', Order::PAYMENT_PAID)
+            ->sum('total');
+    }
+
+    public function countByStatusForUser(int $userId, string $status): int
+    {
+        return Order::where('user_id', $userId)
+            ->where('status', $status)
+            ->count();
     }
 }

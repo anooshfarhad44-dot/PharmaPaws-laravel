@@ -18,7 +18,7 @@
 
         <table class="mt-6 w-full text-sm">
             <thead class="text-left text-xs uppercase text-slate-500">
-                <tr><th class="py-2">Item</th><th>Qty</th><th class="text-right">Total</th></tr>
+                <tr><th class="py-2">Item</th><th>Chemist</th><th>Qty</th><th class="text-right">Total</th></tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @foreach ($order->items as $item)
@@ -26,6 +26,13 @@
                         <td class="py-3">
                             <div class="font-medium">{{ $item->product_name }}</div>
                             <div class="text-xs text-slate-500">{{ $item->product_sku }}</div>
+                        </td>
+                        <td class="py-3">
+                            @if($item->product && $item->product->user)
+                                <div class="text-xs font-semibold text-blue-600">{{ $item->product->user->pharmacy_name ?? $item->product->user->name }}</div>
+                            @else
+                                <div class="text-xs text-slate-400 italic">In-house</div>
+                            @endif
                         </td>
                         <td class="py-3">{{ $item->quantity }}</td>
                         <td class="py-3 text-right font-semibold">${{ number_format($item->total, 2) }}</td>

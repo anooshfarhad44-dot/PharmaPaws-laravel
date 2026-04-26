@@ -17,6 +17,7 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => User::ROLE_ADMIN,
                 'email_verified_at' => now(),
+                'is_verified' => true,
             ]
         );
 
@@ -27,6 +28,20 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => User::ROLE_CUSTOMER,
                 'email_verified_at' => now(),
+                'is_verified' => true,
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'chemist@pharmapaws.test'],
+            [
+                'name' => 'Demo Chemist',
+                'password' => Hash::make('password'),
+                'role' => User::ROLE_CHEMIST,
+                'email_verified_at' => now(),
+                'is_verified' => true,
+                'pharmacy_name' => 'PharmaPaws Pharmacy',
+                'pharmacy_address' => '123 Health St, Medical City',
             ]
         );
     }

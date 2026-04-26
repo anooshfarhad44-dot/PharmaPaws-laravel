@@ -23,7 +23,11 @@ class ProductController extends Controller
     {
         $filters = $request->only(['search', 'category', 'sort']);
 
-        return view('admin.products.index', [
+        if (auth()->user()->isChemist()) {
+            $filters['user_id'] = auth()->id();
+        }
+
+        return view(auth()->user()->isAdmin() ? 'admin.products.index' : 'chemist.products.index', [
             'products' => $this->products->list($filters, 20),
             'categories' => $this->categories->all(),
             'filters' => $filters,
@@ -32,24 +36,34 @@ class ProductController extends Controller
 
     public function create(): View
     {
-        return view('admin.products.create', [
+        return view(auth()->user()->isAdmin() ? 'admin.products.create' : 'chemist.products.create', [
             'categories' => $this->categories->all(),
         ]);
     }
 
     public function store(ProductRequest $request): RedirectResponse
     {
+        $data = $request->validated();
+        if (auth()->user()->isChemist()) {
+            $data['user_id'] = auth()->id();
+        }
+
         $this->products->create(
-            ProductData::fromArray($request->validated()),
+            ProductData::fromArray($data),
             $request->file('image')
         );
 
-        return redirect()->route('admin.products.index')->with('success', 'Product created.');
+        $route = auth()->user()->isAdmin() ? 'admin.products.index' : 'chemist.products.index';
+        return redirect()->route($route)->with('success', 'Product created.');
     }
 
     public function edit(Product $product): View
     {
-        return view('admin.products.edit', [
+        if (auth()->user()->isChemist() && $product->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        return view(auth()->user()->isAdmin() ? 'admin.products.edit' : 'chemist.products.edit', [
             'product' => $product,
             'categories' => $this->categories->all(),
         ]);
@@ -57,19 +71,29 @@ class ProductController extends Controller
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
     {
+        if (auth()->user()->isChemist() && $product->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         $this->products->update(
             $product,
             ProductData::fromArray($request->validated()),
             $request->file('image')
         );
 
-        return redirect()->route('admin.products.index')->with('success', 'Product updated.');
+        $route = auth()->user()->isAdmin() ? 'admin.products.index' : 'chemist.products.index';
+        return redirect()->route($route)->with('success', 'Product updated.');
     }
 
     public function destroy(Product $product): RedirectResponse
     {
+        if (auth()->user()->isChemist() && $product->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         $this->products->delete($product);
 
-        return redirect()->route('admin.products.index')->with('success', 'Product deleted.');
+        $route = auth()->user()->isAdmin() ? 'admin.products.index' : 'chemist.products.index';
+        return redirect()->route($route)->with('success', 'Product deleted.');
     }
 }
